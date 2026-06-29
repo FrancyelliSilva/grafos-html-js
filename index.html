@@ -1,0 +1,192 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, sans-serif); }
+
+  #game-root {
+    min-height: 520px;
+    padding: 0;
+    background: transparent;
+    color: var(--text-primary);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 10px;
+    border-bottom: 0.5px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .title-area { display: flex; align-items: center; gap: 10px; }
+  .rainbow-title {
+    font-size: 20px;
+    font-weight: 500;
+    background: linear-gradient(90deg,#e53935,#fb8c00,#fdd835,#43a047,#1e88e5,#8e24aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stats {
+    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  }
+  .stat {
+    font-size: 13px; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .stat strong { color: var(--text-primary); font-weight: 500; }
+
+  .level-badge {
+    font-size: 12px; font-weight: 500; padding: 3px 10px;
+    border-radius: 20px; border: 0.5px solid var(--border-strong);
+    color: var(--text-secondary);
+  }
+
+  .palette-row {
+    display: flex; align-items: center; gap: 10px; padding: 12px 20px;
+    border-bottom: 0.5px solid var(--border); flex-wrap: wrap;
+  }
+  .palette-label { font-size: 13px; color: var(--text-muted); }
+
+  .color-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+    flex-shrink: 0;
+  }
+  .color-btn:hover { transform: scale(1.18); }
+  .color-btn.selected { border-color: var(--text-primary); transform: scale(1.22); }
+  .color-btn.eraser {
+    background: var(--surface-1);
+    border: 1.5px solid var(--border-strong);
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .canvas-area {
+    padding: 16px 20px;
+    display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap;
+  }
+
+  #graph-canvas {
+    border-radius: 12px;
+    border: 0.5px solid var(--border);
+    background: var(--surface-1);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .side-panel {
+    flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .info-card {
+    background: var(--surface-1);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .info-card h3 {
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+    margin-bottom: 8px;
+    text-transform: none;
+  }
+  .info-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+  .info-card ul { font-size: 13px; color: var(--text-secondary); line-height: 1.9; padding-left: 16px; }
+
+  .conflict-list { list-style: none; padding: 0; }
+  .conflict-item {
+    font-size: 12px; color: var(--text-danger, #b91c1c);
+    display: flex; align-items: center; gap: 6px; padding: 2px 0;
+  }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 20px 16px; }
+  button.action-btn {
+    font-size: 13px; padding: 7px 16px; border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong); cursor: pointer;
+    background: var(--surface-2); color: var(--text-primary);
+    font-family: inherit;
+    transition: background 0.12s;
+  }
+  button.action-btn:hover { background: var(--surface-1); }
+  button.action-btn.primary {
+    background: var(--text-primary); color: var(--surface-2);
+    border-color: transparent;
+  }
+  button.action-btn.primary:hover { opacity: 0.85; }
+
+  .success-banner {
+    margin: 0 20px 16px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--bg-success, #d1fae5);
+    border: 0.5px solid var(--border-success, #6ee7b7);
+    display: none;
+    align-items: center; gap: 10px;
+  }
+  .success-banner.show { display: flex; }
+  .success-banner span { font-size: 14px; color: var(--text-success, #065f46); font-weight: 500; }
+
+  .hint-flash {
+    position: absolute; pointer-events: none; opacity: 0;
+    font-size: 11px; font-weight: 500; color: #e53935;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+  .hint-flash.show { opacity: 1; }
+</style>
+
+<div id="game-root">
+  <div class="header">
+    <div class="title-area">
+      <span style="font-size:22px;">🌈</span>
+      <span class="rainbow-title">Rainbow Graph Coloring</span>
+    </div>
+    <div class="stats">
+      <span class="level-badge" id="level-badge">Nível 1 — Fácil</span>
+      <span class="stat"><i class="ti ti-palette" aria-hidden="true"></i> Cores usadas: <strong id="colors-used">0</strong></span>
+      <span class="stat"><i class="ti ti-target" aria-hidden="true"></i> Pontos: <strong id="score">0</strong></span>
+    </div>
+  </div>
+
+  <div class="palette-row">
+    <span class="palette-label">Cor ativa:</span>
+    <div id="palette"></div>
+    <button class="color-btn eraser" id="eraser-btn" title="Apagar cor">✕</button>
+  </div>
+
+  <div class="canvas-area">
+    <canvas id="graph-canvas" width="360" height="300"></canvas>
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>📋 Regra</h3>
+        <p>Nenhum nó adjacente pode ter a mesma cor. Use o mínimo de cores possível!</p>
+      </div>
+      <div class="info-card" id="conflict-card">
+        <h3>⚠️ Conflitos</h3>
+        <ul class="conflict-list" id="conflict-list">
+          <li style="font-size:13px;color:var(--text-muted);">Nenhum conflito</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>🏆 Objetivo</h3>
+        <p id="objective-text">Pinte todos os nós sem conflitos!</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="success-banner" id="success-banner">
+    <span id="success-text">🎉 Perfeito! Grafo colorido corretamente!</span>
+  </div>
+
+  <div class="btn-row">
+    <button class="action-btn" id="hint-btn"><i class="ti ti-bulb" aria-hidden="true"></i> Dica</button>
+    <button class="action-btn" id="reset-btn"><i class="ti ti-refresh" aria-hidden="true"></i> Reiniciar</button>
+    <button class="action-btn primary" id="next-btn" style="display:none;"><i class="ti ti-chevron-right" aria-hidden="true"></i> Próximo nível</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
